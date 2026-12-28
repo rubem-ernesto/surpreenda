@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-forest-950: #042f1e;
+  --color-forest-900: #064e32;
+  --color-forest-800: #07663f;
+  --color-forest-700: #09804d;
+  --color-forest-600: #0b9d58;
+  --color-forest-500: #12b76a;
+  --color-forest-400: #34d389;
+  --color-forest-300: #7be7b1;
+  --color-forest-200: #baf2d4;
+  --color-forest-100: #dffaea;
+  --color-forest-50: #f0fdf6;
+
+  --color-canvas: #f3f6f4;
+  --color-surface: #ffffff;
+  --color-surface-muted: #e9efec;
+  --color-ink: #0d1512;
+  --color-ink-secondary: #4e5b55;
+  --color-ink-muted: #76847d;
+  --color-border-subtle: #dde5e0;
+
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --shadow-card: 0 2px 10px rgba(6, 78, 50, 0.04), 0 1px 2px rgba(13, 21, 18, 0.03);
+  --shadow-card-hover: 0 14px 32px rgba(6, 78, 50, 0.1), 0 2px 8px rgba(13, 21, 18, 0.05);
+  --shadow-dock: 0 12px 32px rgba(6, 78, 50, 0.16), 0 2px 8px rgba(13, 21, 18, 0.08);
+  --shadow-hero: 0 20px 48px rgba(6, 78, 50, 0.22);
+}
+
+:root {
+  color-scheme: light;
+  background-color: #f3f6f4;
+  color: #0d1512;
+}
+
+body {
+  background-color: #f3f6f4;
+  color: #0d1512;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.hero-forest {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(52, 211, 137, 0.42) 0%, rgba(52, 211, 137, 0) 50%),
+    radial-gradient(circle at 14% 94%, rgba(18, 183, 106, 0.35) 0%, rgba(18, 183, 106, 0) 48%),
+    linear-gradient(135deg, #053823 0%, #097244 48%, #0ea45f 100%);
+}
+
+.hero-accent {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(123, 231, 177, 0.35) 0%, rgba(123, 231, 177, 0) 55%),
+    linear-gradient(150deg, #0d1512 0%, #074c31 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
