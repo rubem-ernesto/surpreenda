@@ -52,6 +52,7 @@ describe('Order Scheduling & Order-Day-Limit Rule', () => {
     };
 
     const product = Product.createNew({
+      images: [{ id: 'image-1', url: 'https://example.com/product.jpg' }],
       storeId: '00000000-0000-4000-8000-000000000001',
       id: 'prod-1',
       categoryId: 'cat-1',

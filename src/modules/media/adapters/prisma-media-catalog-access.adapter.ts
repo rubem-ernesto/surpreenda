@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConflictDomainException } from '../../../shared/domain/exceptions/domain.exception';
 import { Prisma, ReadyGiftStatus } from '@prisma/client';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import {
@@ -21,6 +22,7 @@ export class PrismaMediaCatalogAccessAdapter implements MediaCatalogAccessPort {
       select: {
         id: true,
         storeId: true,
+        _count: { select: { images: true } },
         store: {
           select: { ownerUserId: true },
         },
@@ -34,6 +36,7 @@ export class PrismaMediaCatalogAccessAdapter implements MediaCatalogAccessPort {
     return {
       productId: product.id,
       storeId: product.storeId,
+      imageCount: product._count.images,
       ownerUserId: product.store.ownerUserId,
     };
   }
@@ -78,6 +81,11 @@ export class PrismaMediaCatalogAccessAdapter implements MediaCatalogAccessPort {
       return;
     }
 
+    const count = await client.productImage.count({ where: { productId: input.productId } });
+    if (count >= 4) {
+      throw new ConflictDomainException('A product can have at most 4 images.', 'PRODUCT_IMAGE_LIMIT');
+    }
+
     await client.productImage.create({
       data: {
         id: input.imageId,
@@ -89,6 +97,23 @@ export class PrismaMediaCatalogAccessAdapter implements MediaCatalogAccessPort {
         createdAt: input.now,
       },
     });
+  }
+
+  public async assertCanRemoveProductImage(input: RemoveProductImageInput): Promise<void> {
+    const client = this.prisma.getClient();
+    const product = await client.product.findUnique({
+      where: { id: input.productId },
+      select: { status: true, _count: { select: { images: true } } },
+    });
+    const matching = await client.productImage.count({
+      where: { productId: input.productId, OR: [
+        { cloudinaryPublicId: input.storageKey },
+        ...(input.assetUrl ? [{ url: input.assetUrl }] : []),
+      ] },
+    });
+    if (product?.status === 'AVAILABLE' && matching > 0 && product._count.images - matching < 1) {
+      throw new ConflictDomainException('An available product must retain at least one image.', 'PRODUCT_IMAGE_REQUIRED');
+    }
   }
 
   public async removeProductImage(

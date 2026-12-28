@@ -3,6 +3,7 @@ import {
   ConflictDomainException,
   EntityNotFoundDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
+import { validateCategoryParent } from '../category-parent';
 import { Slug } from '../../../../shared/domain/value-objects/slug.vo';
 import { CLOCK_PORT, ClockPort } from '../../../../shared/application/ports/clock.port';
 import {
@@ -16,6 +17,7 @@ import {
 
 export interface UpdateCategoryInput {
   id: string;
+  parentId?: string | null;
   name?: string;
   description?: string | null;
   isActive?: boolean;
@@ -47,7 +49,11 @@ export class UpdateCategoryUseCase {
       }
     }
 
+    if (input.parentId !== undefined) {
+      await validateCategoryParent(this.categoryRepository, input.parentId, category.id);
+    }
     category.update({
+      parentId: input.parentId,
       name: input.name,
       description: input.description,
       isActive: input.isActive,

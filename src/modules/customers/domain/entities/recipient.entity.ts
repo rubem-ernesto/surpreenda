@@ -112,7 +112,8 @@ export class Recipient {
   }
 
   private static validatePhone(raw: string): string {
-    const phone = raw.trim();
+    // Accept common visual separators while storing a consistent number.
+    const phone = raw.trim().replace(/[\s().-]/g, '');
     if (!/^\+?[0-9]{7,20}$/.test(phone)) {
       throw new ValidationDomainException(
         'Recipient phone must contain 7 to 20 digits (optional leading +).',

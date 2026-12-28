@@ -71,6 +71,7 @@ export class Product {
 
     const price = Money.positive(params.priceAmount, params.priceCurrency ?? 'AOA');
 
+    Product.validateImageCount(params.images?.length ?? 0, params.status ?? ProductStatus.AVAILABLE);
     const images: ProductImageProps[] = (params.images ?? []).map((img, index) => {
       const url = img.url.trim();
       if (!url) {
@@ -187,7 +188,20 @@ export class Product {
       });
     }
 
+    if (params.images !== undefined || params.status !== undefined) {
+      Product.validateImageCount(this.props.images.length, this.props.status);
+    }
+
     this.props.updatedAt = params.now;
+  }
+
+  private static validateImageCount(count: number, status: ProductStatus): void {
+    if (count > 4 || (status === ProductStatus.AVAILABLE && count < 1)) {
+      throw new ValidationDomainException(
+        'An available product must have between 1 and 4 images.',
+        'INVALID_PRODUCT_IMAGE_COUNT',
+      );
+    }
   }
 
   public archive(now: Date): void {

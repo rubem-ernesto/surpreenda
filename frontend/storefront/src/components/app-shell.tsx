@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { ShopSheetTrigger } from '@/components/shop-sheet-context';
+import { ThemeToggle } from '@/components/theme-toggle';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ExternalLink,
   LayoutGrid,
@@ -15,8 +17,10 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth, useCart } from '@/components/providers';
-import { apiRequest, STORES_APP_URL } from '@/lib/api';
-import type { Category, PaginatedResult } from '@/lib/types';
+import { STORES_APP_URL } from '@/lib/api';
+import type { Category } from '@/lib/types';
+import { CategoryModal } from '@/components/category-select';
+import { loadCategories, rootCategoryId } from '@/lib/categories';
 
 const MOBILE_DOCK = [
   { href: '/', label: 'Início', icon: LayoutGrid },
@@ -29,6 +33,62 @@ const MOBILE_DOCK = [
 function isActivePath(pathname: string, href: string): boolean {
   if (href === '/') return pathname === '/' || pathname.startsWith('/produtos');
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function CategoryNavigation({ categories }: { categories: Category[] }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [pendingCategory, setPendingCategory] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const selected = pathname === '/' ? rootCategoryId(searchParams.get('categoria') || '', categories) : null;
+  return (
+    <>
+        {categories.length > 0 && (
+          <div className="border-t border-border-subtle/70 bg-surface">
+            <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setPendingCategory('')}
+                aria-current={!selected ? 'page' : undefined}
+                className={`shrink-0 rounded-md px-3 py-1 text-xs font-bold transition-colors ${!selected ? 'bg-forest-600 text-white' : 'text-ink-secondary hover:bg-forest-50'}`}
+              >
+                Todas as categorias
+              </button>
+              {categories.filter((cat) => !cat.parentId).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-current={selected === cat.id ? 'page' : undefined}
+                  onClick={() => setPendingCategory(cat.id)}
+                  className={`shrink-0 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${selected === cat.id ? 'bg-forest-600 text-white' : 'text-ink-secondary hover:bg-canvas hover:text-ink'}`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+              <Link
+                href="/lojas"
+                className="ml-auto hidden shrink-0 rounded-md px-3 py-1 text-xs font-bold text-forest-700 hover:bg-forest-50 md:block"
+              >
+                Ver todas as lojas →
+              </Link>
+            </div>
+          </div>
+        )}
+      {pendingCategory !== null && (
+        <CategoryModal categories={categories} value={pendingCategory} allowEmpty confirmLabel="Ver produtos"
+          onClose={() => setPendingCategory(null)}
+          onChange={(id) => {
+            const params = new URLSearchParams(pathname === '/' ? searchParams.toString() : '');
+            if (id) params.set('categoria', id);
+            else params.delete('categoria');
+            router.push('/?' + params.toString() + '#catalogo');
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -47,10 +107,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiRequest<PaginatedResult<Category>>('/categories', {
-          query: { page: 1, limit: 12 },
-        });
-        if (!cancelled) setCategories(res.items ?? []);
+        const items = await loadCategories();
+        if (!cancelled) setCategories(items);
       } catch {
         // non-blocking
       }
@@ -86,9 +144,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/pedidos" className="transition-colors hover:text-white">
+            <ShopSheetTrigger target="orders" className="transition-colors hover:text-white">
               Acompanhar pedido
-            </Link>
+            </ShopSheetTrigger>
             <a
               href={STORES_APP_URL}
               target="_blank"
@@ -144,25 +202,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Right actions */}
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href="/lojas"
-              className="hidden h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-forest-50 hover:text-forest-900 lg:inline-flex"
+              className="hidden h-10 items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-forest-50 hover:text-forest-900 lg:inline-flex"
             >
               <Store className="h-4 w-4" />
               Lojas
             </Link>
 
-            <Link
-              href="/pedidos"
-              className="hidden h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-forest-50 hover:text-forest-900 lg:inline-flex"
+            <ShopSheetTrigger target="orders"
+              className="hidden h-10 items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-forest-50 hover:text-forest-900 lg:inline-flex"
             >
               <PackageCheck className="h-4 w-4" />
               Pedidos
-            </Link>
+            </ShopSheetTrigger>
 
-            <Link
-              href="/carrinho"
-              className="relative flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-canvas px-3.5 text-sm font-bold text-ink transition-all hover:border-forest-300 hover:bg-forest-50"
+            <ShopSheetTrigger target="cart"
+              className="relative flex h-10 items-center gap-2 rounded-md border border-border-subtle bg-canvas px-3.5 text-sm font-bold text-ink transition-all hover:border-forest-300 hover:bg-forest-50"
               aria-label="Carrinho"
             >
               <ShoppingBag className="h-[18px] w-[18px] text-forest-800" />
@@ -172,11 +229,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {itemCount > 99 ? '99+' : itemCount}
                 </span>
               )}
-            </Link>
+            </ShopSheetTrigger>
 
             <Link
               href={user ? '/conta' : '/entrar'}
-              className={`hidden h-10 items-center gap-2 rounded-full px-4 text-xs font-bold transition-all md:flex ${
+              className={`hidden h-10 items-center gap-2 rounded-md px-4 text-xs font-bold transition-all md:flex ${
                 user
                   ? 'border border-border-subtle bg-surface text-ink hover:border-forest-300'
                   : 'bg-ink text-white hover:bg-forest-800'
@@ -190,37 +247,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* Category sub-navigation strip (desktop) */}
-        {categories.length > 0 && (
-          <div className="hidden border-t border-border-subtle/70 bg-surface md:block">
-            <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-6 py-2 lg:px-8">
-              <Link
-                href="/#catalogo"
-                className="shrink-0 rounded-full bg-forest-50 px-3 py-1 text-xs font-bold text-forest-800 transition-colors hover:bg-forest-100"
-              >
-                Todas as categorias
-              </Link>
-              {categories.map((cat) => (
-                <Link
-                  key={cat.id}
-                  href={`/?categoria=${encodeURIComponent(cat.id)}#catalogo`}
-                  className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-ink-secondary transition-colors hover:bg-canvas hover:text-ink"
-                >
-                  {cat.name}
-                </Link>
-              ))}
-              <Link
-                href="/lojas"
-                className="ml-auto shrink-0 rounded-full px-3 py-1 text-xs font-bold text-forest-700 hover:bg-forest-50"
-              >
-                Ver todas as lojas →
-              </Link>
-            </div>
+        <form onSubmit={handleSearchSubmit} className="px-4 pb-3 md:hidden">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted" size={16} />
+            <input
+              type="search"
+              aria-label="Pesquisar produtos"
+              value={headerSearch}
+              onChange={(e) => setHeaderSearch(e.target.value)}
+              placeholder="Pesquisar produtos..."
+              className="h-10 w-full rounded-full border border-border-subtle bg-canvas pr-4 pl-10 text-sm text-ink"
+            />
           </div>
-        )}
+        </form>
+        <Suspense fallback={null}>
+          <CategoryNavigation categories={categories} />
+        </Suspense>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 md:pb-16 lg:px-8">
+      <main className={'mx-auto w-full max-w-7xl flex-1 px-4 pb-28 sm:px-6 md:pb-16 lg:px-8 ' + (pathname === '/' ? 'pt-0' : 'pt-5')}>
         {children}
       </main>
 
@@ -256,9 +301,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               </li>
               <li>
-                <Link href="/carrinho" className="hover:text-forest-700">
+                <ShopSheetTrigger target="cart" className="hover:text-forest-700">
                   O meu carrinho
-                </Link>
+                </ShopSheetTrigger>
               </li>
             </ul>
           </div>
@@ -267,9 +312,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="text-xs font-bold uppercase tracking-wider text-ink">A minha conta</p>
             <ul className="space-y-2 text-xs text-ink-secondary">
               <li>
-                <Link href="/pedidos" className="hover:text-forest-700">
+                <ShopSheetTrigger target="orders" className="hover:text-forest-700">
                   Histórico de pedidos
-                </Link>
+                </ShopSheetTrigger>
               </li>
               <li>
                 <Link href="/conta" className="hover:text-forest-700">
@@ -293,7 +338,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href={STORES_APP_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-forest-600 px-4 text-xs font-bold text-white transition-colors hover:bg-forest-700"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-forest-600 px-4 text-xs font-bold text-white transition-colors hover:bg-forest-700"
             >
               Abrir Portal de Lojas
               <ExternalLink className="h-3.5 w-3.5" />
@@ -317,15 +362,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {MOBILE_DOCK.map((item) => {
             const active = isActivePath(pathname, item.href);
             const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                className={`relative flex h-11 flex-1 items-center justify-center rounded-full transition-all ${
-                  active ? 'bg-forest-600 text-white shadow-sm' : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
+            const className = `relative flex h-11 flex-1 items-center justify-center rounded-md transition-all ${
+              active ? 'bg-forest-600 text-white shadow-sm' : 'text-ink-secondary hover:text-ink'
+            }`;
+            const content = (
+              <>
                 <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.2 : 1.9} />
                 {item.badge && itemCount > 0 && (
                   <span
@@ -336,8 +377,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {itemCount > 9 ? '9+' : itemCount}
                   </span>
                 )}
-              </Link>
+              </>
             );
+            if (item.href === '/carrinho' || item.href === '/pedidos') {
+              return <ShopSheetTrigger key={item.href} target={item.href === '/carrinho' ? 'cart' : 'orders'}
+                aria-label={item.label} className={className}>{content}</ShopSheetTrigger>;
+            }
+            return <Link key={item.href} href={item.href} aria-label={item.label} className={className}>{content}</Link>;
           })}
         </div>
       </nav>

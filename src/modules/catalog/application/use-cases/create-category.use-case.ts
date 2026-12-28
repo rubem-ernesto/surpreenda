@@ -6,6 +6,7 @@ import {
   ID_GENERATOR_PORT,
   IdGeneratorPort,
 } from '../../../../shared/application/ports/id-generator.port';
+import { validateCategoryParent } from '../category-parent';
 import { Category } from '../../domain/entities/category.entity';
 import {
   CategoryOutput,
@@ -18,6 +19,7 @@ import {
 
 export interface CreateCategoryInput {
   name: string;
+  parentId?: string | null;
   description?: string | null;
 }
 
@@ -42,9 +44,11 @@ export class CreateCategoryUseCase {
       );
     }
 
+    await validateCategoryParent(this.categoryRepository, input.parentId);
     const category = Category.createNew({
       id: this.idGenerator.generate(),
       name: input.name,
+      parentId: input.parentId,
       description: input.description,
       now: this.clock.now(),
     });

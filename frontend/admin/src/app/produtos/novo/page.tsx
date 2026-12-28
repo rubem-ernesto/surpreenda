@@ -6,8 +6,12 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2, Save } from 'lucide-react';
 import { useToast } from '@/components/providers';
 import { apiRequest } from '@/lib/api';
+import { ProductPhotoFields } from '@/components/product-photo-fields';
+import { uploadProductPhotos } from '@/lib/upload-product-photos';
+import { CategorySelect } from '@/components/category-select';
+import { loadAllCategories } from '@/lib/categories';
 import { getErrorMessage } from '@/lib/format';
-import type { AdminStore, Category, PaginatedResult, Product, ProductStatus } from '@/lib/types';
+import type { AdminStore, Category, Product, ProductStatus } from '@/lib/types';
 
 export default function AdminNewProductPage() {
   const router = useRouter();
@@ -16,6 +20,7 @@ export default function AdminNewProductPage() {
   const [stores, setStores] = useState<AdminStore[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
 
   const [form, setForm] = useState({
     storeId: '',
@@ -26,7 +31,6 @@ export default function AdminNewProductPage() {
     priceCurrency: 'AOA',
     status: 'AVAILABLE' as ProductStatus,
     isIndividuallySellable: true,
-    initialImageUrl: '',
   });
 
   useEffect(() => {
@@ -34,19 +38,16 @@ export default function AdminNewProductPage() {
       try {
         const [storeRes, catRes] = await Promise.all([
           apiRequest<AdminStore[]>('/admin/stores', { auth: true }),
-          apiRequest<PaginatedResult<Category>>('/admin/categories', {
-            auth: true,
-            query: { page: 1, limit: 100 },
-          }),
+          loadAllCategories(),
         ]);
         const sList = Array.isArray(storeRes) ? storeRes : [];
-        const cList = catRes.items ?? [];
+        const cList = catRes;
         setStores(sList);
         setCategories(cList);
         setForm((prev) => ({
           ...prev,
           storeId: prev.storeId || sList[0]?.id || '',
-          categoryId: prev.categoryId || cList[0]?.id || '',
+          categoryId: prev.categoryId || cList.find((category) => !category.parentId && category.isActive)?.id || '',
         }));
       } catch (err) {
         notify(getErrorMessage(err, 'Erro ao carregar lojas e categorias.'), 'error');
@@ -56,6 +57,10 @@ export default function AdminNewProductPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (photos.length < 1 || photos.length > 4) {
+      notify('Adicione entre 1 e 4 fotografias.', 'error');
+      return;
+    }
     const parsedPrice = Number(form.priceDisplay.replace(',', '.'));
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       notify('Informe um preço válido maior que zero.', 'error');
@@ -74,14 +79,19 @@ export default function AdminNewProductPage() {
           description: form.description.trim(),
           priceAmount: Math.round(parsedPrice * 100),
           priceCurrency: form.priceCurrency.toUpperCase(),
-          status: form.status,
+          status: 'UNAVAILABLE',
           isIndividuallySellable: form.isIndividuallySellable,
-          images: form.initialImageUrl.trim()
-            ? [{ url: form.initialImageUrl.trim(), altText: form.name.trim(), sortOrder: 0 }]
-            : undefined,
         },
       });
-      notify('Produto criado! Pode agora configurar imagens e oferta de fornecimento.');
+      try {
+        await uploadProductPhotos(created.id, form.name.trim(), photos);
+        await apiRequest('/admin/products/' + created.id, {
+          method: 'PATCH', auth: true, body: { status: form.status },
+        });
+        notify('Produto criado com as fotografias!');
+      } catch (err) {
+        notify('Produto guardado como indisponível. ' + getErrorMessage(err, 'Verifique as fotografias na edição.'), 'error');
+      }
       router.push(`/produtos/${created.id}`);
     } catch (err) {
       notify(getErrorMessage(err, 'Erro ao criar produto.'), 'error');
@@ -127,22 +137,8 @@ export default function AdminNewProductPage() {
               </select>
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-ink-secondary">Categoria</span>
-              <select
-                required
-                value={form.categoryId}
-                onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))}
-                className="h-11 w-full rounded-[12px] border border-border-subtle bg-canvas px-3 text-sm outline-none focus:border-forest-500"
-              >
-                {categories.length === 0 && <option value="">Crie uma categoria primeiro</option>}
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} {c.isActive ? '' : '(Inativa)'}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CategorySelect categories={categories} value={form.categoryId}
+                onChange={(categoryId) => setForm((previous) => ({ ...previous, categoryId }))} />
 
             <label className="block space-y-1.5 sm:col-span-2">
               <span className="text-xs font-semibold text-ink-secondary">Nome do produto</span>
@@ -215,18 +211,7 @@ export default function AdminNewProductPage() {
             />
           </label>
 
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-ink-secondary">
-              URL de imagem inicial (opcional — também pode fazer upload depois)
-            </span>
-            <input
-              type="url"
-              value={form.initialImageUrl}
-              onChange={(e) => setForm((p) => ({ ...p, initialImageUrl: e.target.value }))}
-              placeholder="https://..."
-              className="h-11 w-full rounded-[12px] border border-border-subtle bg-canvas px-3.5 text-sm outline-none focus:border-forest-500"
-            />
-          </label>
+          <ProductPhotoFields files={photos} onChange={setPhotos} />
 
           <label className="flex items-center gap-2.5 rounded-[12px] bg-forest-50 p-3.5 text-sm font-medium text-forest-950">
             <input

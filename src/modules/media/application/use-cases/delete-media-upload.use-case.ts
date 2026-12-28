@@ -71,6 +71,12 @@ export class DeleteMediaUploadUseCase {
       );
     }
 
+    if (upload.productId) {
+      await this.catalogAccess.assertCanRemoveProductImage({
+        productId: upload.productId, storageKey: upload.storageKey, assetUrl: upload.assetUrl,
+      });
+    }
+
     await this.storage.deleteAsset(upload.storageKey);
 
     const now = this.clock.now();

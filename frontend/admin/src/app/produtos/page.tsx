@@ -6,6 +6,8 @@ import { Archive, ArrowRight, Package, Plus, Search } from 'lucide-react';
 import { MediaFrame } from '@/components/media-frame';
 import { useToast } from '@/components/providers';
 import { apiRequest } from '@/lib/api';
+import { CategorySelect } from '@/components/category-select';
+import { loadAllCategories } from '@/lib/categories';
 import {
   formatMoney,
   getErrorMessage,
@@ -33,13 +35,10 @@ export default function AdminProductsPage() {
     (async () => {
       try {
         const [catRes, storeRes] = await Promise.all([
-          apiRequest<PaginatedResult<Category>>('/admin/categories', {
-            auth: true,
-            query: { page: 1, limit: 100 },
-          }),
+          loadAllCategories(),
           apiRequest<AdminStore[]>('/admin/stores', { auth: true }),
         ]);
-        setCategories(catRes.items ?? []);
+        setCategories(catRes);
         setStores(Array.isArray(storeRes) ? storeRes : []);
       } catch {
         // ignore
@@ -146,21 +145,8 @@ export default function AdminProductsPage() {
           ))}
         </select>
 
-        <select
-          value={categoryId}
-          onChange={(e) => {
-            setCategoryId(e.target.value);
-            setPage(1);
-          }}
-          className="h-10 rounded-[11px] border border-border-subtle bg-canvas px-3 text-xs font-semibold outline-none focus:border-forest-500"
-        >
-          <option value="">Todas as categorias</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <CategorySelect categories={categories} value={categoryId} allowEmpty
+          onChange={(id) => { setCategoryId(id); setPage(1); }} />
 
         <select
           value={status}

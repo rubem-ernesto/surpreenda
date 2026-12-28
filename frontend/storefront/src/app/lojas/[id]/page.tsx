@@ -65,7 +65,7 @@ export default function StoreDetailPage() {
         action={
           <Link
             href="/lojas"
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-2 rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar às lojas
@@ -79,7 +79,7 @@ export default function StoreDetailPage() {
     <div className="space-y-6">
       <Link
         href="/lojas"
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] hover:border-forest-200"
+        className="inline-flex h-10 items-center gap-2 rounded-md border border-border-subtle bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] hover:border-forest-200"
       >
         <ArrowLeft className="h-4 w-4" />
         Todas as lojas
@@ -110,7 +110,7 @@ export default function StoreDetailPage() {
           action={
             <Link
               href="/"
-              className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
+              className="rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-white"
             >
               Ver catálogo geral
             </Link>

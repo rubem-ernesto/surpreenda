@@ -6,8 +6,12 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2, Save } from 'lucide-react';
 import { useAuth, useToast } from '@/components/providers';
 import { apiRequest } from '@/lib/api';
+import { ProductPhotoFields } from '@/components/product-photo-fields';
+import { uploadProductPhotos } from '@/lib/upload-product-photos';
+import { CategorySelect } from '@/components/category-select';
+import { loadAllCategories } from '@/lib/categories';
 import { getErrorMessage } from '@/lib/format';
-import type { Category, PaginatedResult, Product, ProductStatus } from '@/lib/types';
+import type { Category, Product, ProductStatus } from '@/lib/types';
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -23,20 +27,19 @@ export default function NewProductPage() {
     priceCurrency: 'AOA',
     status: 'AVAILABLE' as ProductStatus,
     isIndividuallySellable: true,
-    initialImageUrl: '',
   });
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await apiRequest<PaginatedResult<Category>>('/categories', {
-          query: { page: 1, limit: 100 },
-        });
-        const list = res.items ?? [];
+        const res = await loadAllCategories();
+        const list = res;
         setCategories(list);
-        if (list[0]) {
-          setForm((prev) => (prev.categoryId ? prev : { ...prev, categoryId: list[0].id }));
+        const firstRoot = list.find((category) => !category.parentId);
+        if (firstRoot) {
+          setForm((prev) => (prev.categoryId ? prev : { ...prev, categoryId: firstRoot.id }));
         }
       } catch {
         // silent
@@ -46,6 +49,10 @@ export default function NewProductPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (photos.length < 1 || photos.length > 4) {
+      notify('Adicione entre 1 e 4 fotografias.', 'error');
+      return;
+    }
     if (!activeStore) {
       notify('Selecione uma loja ativa primeiro.', 'error');
       return;
@@ -68,14 +75,19 @@ export default function NewProductPage() {
           description: form.description.trim(),
           priceAmount: Math.round(parsedPrice * 100),
           priceCurrency: form.priceCurrency.toUpperCase(),
-          status: form.status,
+          status: 'UNAVAILABLE',
           isIndividuallySellable: form.isIndividuallySellable,
-          images: form.initialImageUrl.trim()
-            ? [{ url: form.initialImageUrl.trim(), altText: form.name.trim(), sortOrder: 0 }]
-            : undefined,
         },
       });
-      notify('Produto criado! Agora configure a oferta de fornecimento e imagens.');
+      try {
+        await uploadProductPhotos(created.id, form.name.trim(), photos);
+        await apiRequest(`/me/stores/${activeStore.id}/products/${created.id}`, {
+          method: 'PATCH', auth: true, body: { status: form.status },
+        });
+        notify('Produto criado com as fotografias!');
+      } catch (err) {
+        notify('Produto guardado como indisponível. ' + getErrorMessage(err, 'Verifique as fotografias na edição.'), 'error');
+      }
       router.push(`/produtos/${created.id}`);
     } catch (err) {
       notify(getErrorMessage(err, 'Erro ao criar produto.'), 'error');
@@ -118,22 +130,8 @@ export default function NewProductPage() {
               />
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-ink-secondary">Categoria</span>
-              <select
-                required
-                value={form.categoryId}
-                onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))}
-                className="h-11 w-full rounded-[12px] border border-border-subtle bg-canvas px-3 text-sm outline-none focus:border-forest-500"
-              >
-                {categories.length === 0 && <option value="">Sem categorias ativas</option>}
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CategorySelect categories={categories} value={form.categoryId}
+                onChange={(categoryId) => setForm((previous) => ({ ...previous, categoryId }))} />
 
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-ink-secondary">Estado</span>
@@ -191,18 +189,7 @@ export default function NewProductPage() {
             />
           </label>
 
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-ink-secondary">
-              URL de imagem inicial (opcional — pode fazer upload direto a seguir)
-            </span>
-            <input
-              type="url"
-              value={form.initialImageUrl}
-              onChange={(e) => setForm((p) => ({ ...p, initialImageUrl: e.target.value }))}
-              placeholder="https://..."
-              className="h-11 w-full rounded-[12px] border border-border-subtle bg-canvas px-3.5 text-sm outline-none focus:border-forest-500"
-            />
-          </label>
+          <ProductPhotoFields files={photos} onChange={setPhotos} />
 
           <label className="flex items-center gap-2.5 rounded-[12px] bg-forest-50/70 p-3.5 text-sm font-medium text-forest-950">
             <input

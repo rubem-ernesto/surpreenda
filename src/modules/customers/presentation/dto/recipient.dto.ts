@@ -11,7 +11,7 @@ export class CreateRecipientDto {
   @ApiProperty({ example: '+244923444555' })
   @IsString()
   @MinLength(7)
-  @MaxLength(20)
+  @MaxLength(64)
   phone!: string;
 
   @ApiProperty({ example: 'Rua Comandante Valódia, nº 45, Apt 3', minLength: 4, maxLength: 250 })
@@ -51,7 +51,7 @@ export class UpdateRecipientDto {
   @IsOptional()
   @IsString()
   @MinLength(7)
-  @MaxLength(20)
+  @MaxLength(64)
   phone?: string;
 
   @ApiPropertyOptional({ minLength: 4, maxLength: 250 })

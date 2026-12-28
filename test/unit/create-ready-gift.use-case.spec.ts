@@ -22,6 +22,7 @@ describe('CreateReadyGiftUseCase', () => {
 
   function makeProduct(id: string, status: ProductStatus): Product {
     return Product.createNew({
+      images: [{ id: 'image-1', url: 'https://example.com/product.jpg' }],
       storeId: '00000000-0000-4000-8000-000000000001',
       id,
       categoryId: 'cat-1',

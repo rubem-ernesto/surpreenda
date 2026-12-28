@@ -18,6 +18,8 @@ import {
 import { MediaFrame } from '@/components/media-frame';
 import { useToast } from '@/components/providers';
 import { apiRequest } from '@/lib/api';
+import { CategorySelect } from '@/components/category-select';
+import { loadAllCategories } from '@/lib/categories';
 import { getErrorMessage, UPLOAD_STATUS_META } from '@/lib/format';
 import type {
   AdminStore,
@@ -86,14 +88,11 @@ export default function AdminEditProductPage() {
       const [prod, storeList, catRes] = await Promise.all([
         apiRequest<Product>(`/admin/products/${params.id}`, { auth: true }),
         apiRequest<AdminStore[]>('/admin/stores', { auth: true }),
-        apiRequest<PaginatedResult<Category>>('/admin/categories', {
-          auth: true,
-          query: { page: 1, limit: 100 },
-        }),
+        loadAllCategories(),
       ]);
       setProduct(prod);
       setStores(Array.isArray(storeList) ? storeList : []);
-      setCategories(catRes.items ?? []);
+      setCategories(catRes);
       setTransferStoreId(prod.storeId);
       setForm({
         categoryId: prod.categoryId,
@@ -217,6 +216,10 @@ export default function AdminEditProductPage() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !product) return;
+    if (product.images.length >= 4) {
+      notify('O produto já tem 4 fotografias.', 'error');
+      return;
+    }
     setUploading(true);
     try {
       const auth = await apiRequest<AuthorizeMediaUploadResponse>('/uploads/authorize', {
@@ -315,20 +318,8 @@ export default function AdminEditProductPage() {
                   className="h-10 w-full rounded-[11px] border border-border-subtle bg-canvas px-3 text-sm outline-none focus:border-forest-500"
                 />
               </label>
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-ink-secondary">Categoria</span>
-                <select
-                  value={form.categoryId}
-                  onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))}
-                  className="h-10 w-full rounded-[11px] border border-border-subtle bg-canvas px-3 text-sm outline-none focus:border-forest-500"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <CategorySelect categories={categories} value={form.categoryId}
+                onChange={(categoryId) => setForm((previous) => ({ ...previous, categoryId }))} />
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-ink-secondary">Estado</span>
                 <select
@@ -517,7 +508,7 @@ export default function AdminEditProductPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ImagePlus className="h-4 w-4 text-forest-700" />
-              <h2 className="text-base font-bold text-ink">Imagens</h2>
+              <h2 className="text-base font-bold text-ink">Imagens · {product.images.length}/4</h2>
             </div>
             <button
               type="button"
@@ -535,13 +526,14 @@ export default function AdminEditProductPage() {
           />
           <label
             className={`flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-forest-300 bg-forest-50 text-xs font-bold text-forest-800 hover:bg-forest-100 ${
-              uploading ? 'pointer-events-none opacity-60' : ''
+              uploading || product.images.length >= 4 ? 'pointer-events-none opacity-60' : ''
             }`}
           >
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
             {uploading ? 'A enviar…' : 'Carregar imagem'}
             <input
               type="file"
+              disabled={product.images.length >= 4 || uploading}
               accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
               onChange={handleUpload}
               className="hidden"

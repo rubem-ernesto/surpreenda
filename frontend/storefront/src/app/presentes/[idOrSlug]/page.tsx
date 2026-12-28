@@ -1,5 +1,7 @@
 'use client';
 
+import { useShopSheet } from '@/components/shop-sheet-context';
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -14,6 +16,7 @@ import type { Cart, LetterTemplate, PaginatedResult, ReadyGift } from '@/lib/typ
 export default function ReadyGiftDetailPage() {
   const params = useParams<{ idOrSlug: string }>();
   const router = useRouter();
+  const { openCart } = useShopSheet();
   const { user } = useAuth();
   const { setCart } = useCart();
   const { notify } = useToast();
@@ -76,7 +79,7 @@ export default function ReadyGiftDetailPage() {
       });
       setCart(updated);
       notify(`"${gift.name}" adicionado ao carrinho!`);
-      router.push('/carrinho');
+      openCart();
     } catch (err) {
       notify(getErrorMessage(err, 'Não foi possível adicionar o presente.'), 'error');
     } finally {
@@ -97,7 +100,7 @@ export default function ReadyGiftDetailPage() {
         action={
           <Link
             href="/presentes"
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-2 rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar aos presentes
@@ -111,7 +114,7 @@ export default function ReadyGiftDetailPage() {
     <div className="space-y-6">
       <Link
         href="/presentes"
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] hover:border-forest-200"
+        className="inline-flex h-10 items-center gap-2 rounded-md border border-border-subtle bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] hover:border-forest-200"
       >
         <ArrowLeft className="h-4 w-4" />
         Voltar aos presentes

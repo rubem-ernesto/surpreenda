@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/providers';
+import { ShopSheetProvider } from '@/components/shop-sheet-context';
+import { ShopSheetHost } from '@/components/shop-sheet-host';
 import { AppShell } from '@/components/app-shell';
 
 export const metadata: Metadata = {
@@ -11,8 +13,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt">
+    <html lang="pt" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "(function(){try{var t=localStorage.getItem('surpreenda-theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}})();" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -22,7 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Providers>
-          <AppShell>{children}</AppShell>
+          <ShopSheetProvider>
+            <AppShell>{children}</AppShell>
+            <ShopSheetHost />
+          </ShopSheetProvider>
         </Providers>
       </body>
     </html>

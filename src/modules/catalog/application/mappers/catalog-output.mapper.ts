@@ -5,6 +5,7 @@ import { ReadyGift, ReadyGiftStatus } from '../../domain/entities/ready-gift.ent
 
 export interface CategoryOutput {
   id: string;
+  parentId: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -52,6 +53,7 @@ export interface ReadyGiftOutput {
 export function toCategoryOutput(category: Category): CategoryOutput {
   return {
     id: category.id,
+    parentId: category.parentId,
     name: category.name,
     slug: category.slug.value,
     description: category.description,

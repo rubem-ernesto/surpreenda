@@ -132,6 +132,9 @@ model VerificationToken {
 }
 
 model Category {
+  parentId    String?   @map("parent_id") @db.Uuid
+  parent      Category? @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("CategoryTree")
   id          String    @id @db.Uuid
   name        String    @unique
   slug        String    @unique
@@ -141,6 +144,7 @@ model Category {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   products    Product[]
 
+  @@index([parentId])
   @@map("categories")
 }
 

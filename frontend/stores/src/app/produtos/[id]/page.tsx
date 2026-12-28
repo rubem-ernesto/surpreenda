@@ -16,6 +16,8 @@ import {
 import { MediaFrame } from '@/components/media-frame';
 import { useAuth, useToast } from '@/components/providers';
 import { apiRequest } from '@/lib/api';
+import { CategorySelect } from '@/components/category-select';
+import { loadAllCategories } from '@/lib/categories';
 import { getErrorMessage, UPLOAD_STATUS_META } from '@/lib/format';
 import type {
   AuthorizeMediaUploadResponse,
@@ -82,12 +84,10 @@ export default function EditProductPage() {
           auth: true,
           query: { page: 1, limit: 100 },
         }),
-        apiRequest<PaginatedResult<Category>>('/categories', {
-          query: { page: 1, limit: 100 },
-        }),
+        loadAllCategories(),
       ]);
       const found = (Array.isArray(prodList) ? prodList : []).find((p) => p.id === params.id) ?? null;
-      setCategories(catRes.items ?? []);
+      setCategories(catRes);
       setProduct(found);
       if (found) {
         setForm({
@@ -186,6 +186,10 @@ export default function EditProductPage() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !product) return;
+    if (product.images.length >= 4) {
+      notify('O produto já tem 4 fotografias.', 'error');
+      return;
+    }
 
     setUploading(true);
     try {
@@ -318,20 +322,8 @@ export default function EditProductPage() {
                 />
               </label>
 
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-ink-secondary">Categoria</span>
-                <select
-                  value={form.categoryId}
-                  onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))}
-                  className="h-11 w-full rounded-[12px] border border-border-subtle bg-canvas px-3 text-sm outline-none focus:border-forest-500"
-                >
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <CategorySelect categories={categories} value={form.categoryId}
+                onChange={(categoryId) => setForm((previous) => ({ ...previous, categoryId }))} />
 
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-ink-secondary">Estado</span>
@@ -556,7 +548,7 @@ export default function EditProductPage() {
 
             <label
               className={`flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-forest-300 bg-forest-50 text-xs font-bold text-forest-900 transition-colors hover:bg-forest-100 ${
-                uploading ? 'pointer-events-none opacity-60' : ''
+                uploading || product.images.length >= 4 ? 'pointer-events-none opacity-60' : ''
               }`}
             >
               {uploading ? (
@@ -567,6 +559,7 @@ export default function EditProductPage() {
               {uploading ? 'A enviar imagem…' : 'Carregar nova imagem'}
               <input
                 type="file"
+              disabled={product.images.length >= 4 || uploading}
                 accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                 onChange={handleFileUpload}
                 className="hidden"

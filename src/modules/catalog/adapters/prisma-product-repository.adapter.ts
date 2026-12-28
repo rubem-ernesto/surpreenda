@@ -1,3 +1,4 @@
+import { categoryDescendantIds } from '../application/category-descendants';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
@@ -107,10 +108,17 @@ export class PrismaProductRepositoryAdapter implements ProductRepositoryPort {
         ? { not: ProductStatus.ARCHIVED }
         : undefined;
 
+    const categoryIds = filters?.categoryId
+      ? filters.exactCategory ? [filters.categoryId] : categoryDescendantIds(filters.categoryId, await client.category.findMany({
+          where: filters.activeStoresOnly ? { isActive: true } : undefined,
+          select: { id: true, parentId: true },
+        }))
+      : undefined;
+
     const where: Prisma.ProductWhereInput = {
       ...(filters?.storeId ? { storeId: filters.storeId } : {}),
       ...(filters?.activeStoresOnly ? { store: { isActive: true } } : {}),
-      ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
+      ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
       ...(statusFilter !== undefined ? { status: statusFilter } : {}),
       ...(filters?.isIndividuallySellable !== undefined
         ? { isIndividuallySellable: filters.isIndividuallySellable }

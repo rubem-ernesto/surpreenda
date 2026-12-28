@@ -1,5 +1,6 @@
 'use client';
 
+import { ThemeToggle } from '@/components/theme-toggle';
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -104,6 +105,7 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="space-y-2 border-t border-border-subtle/80 pt-4">
+          <ThemeToggle />
           <a
             href={STOREFRONT_URL}
             target="_blank"
@@ -140,6 +142,8 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
 
+          <div className="flex min-w-0 items-center gap-2">
+            <ThemeToggle />
           {stores.length > 0 && (
             <select
               value={activeStore?.id ?? ''}
@@ -153,6 +157,7 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
               ))}
             </select>
           )}
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-12">

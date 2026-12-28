@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -34,6 +35,11 @@ const parseOptionalBoolean = ({ value }: { value: unknown }): unknown => {
 const CATALOG_SORT_OPTIONS = ['newest', 'price_asc', 'price_desc', 'name_asc'] as const;
 
 export class CreateCategoryDto {
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
+
   @ApiProperty({ example: 'Chocolates', minLength: 2, maxLength: 100 })
   @IsString()
   @MinLength(2)
@@ -124,6 +130,8 @@ export class CreateProductDto {
   @ApiPropertyOptional({ type: [CreateProductImageDto] })
   @IsOptional()
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(4)
   @ValidateNested({ each: true })
   @Type(() => CreateProductImageDto)
   images?: CreateProductImageDto[];
@@ -264,6 +272,12 @@ export class StoreProductQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  @ApiPropertyOptional({ type: Boolean, description: 'Match only the selected category' })
+  @IsOptional()
+  @Transform(parseOptionalBoolean)
+  @IsBoolean()
+  exactCategory?: boolean;
 
   @ApiPropertyOptional({ description: 'Search by product name or description' })
   @IsOptional()

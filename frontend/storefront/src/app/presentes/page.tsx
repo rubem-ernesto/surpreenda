@@ -1,5 +1,7 @@
 'use client';
 
+import { useShopSheet } from '@/components/shop-sheet-context';
+
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -23,6 +25,7 @@ import type { Cart, LetterTemplate, PaginatedResult, Product, ReadyGift } from '
 
 function PresentesContent() {
   const router = useRouter();
+  const { openCart } = useShopSheet();
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const { setCart } = useCart();
@@ -147,7 +150,7 @@ function PresentesContent() {
       setLetterTemplateId('');
       setCustomMessage('');
       notify('Presente personalizado adicionado ao carrinho!');
-      router.push('/carrinho');
+      openCart();
     } catch (err) {
       notify(getErrorMessage(err, 'Não foi possível criar o presente personalizado.'), 'error');
     } finally {

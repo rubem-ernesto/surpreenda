@@ -96,7 +96,7 @@ describe('Media upload use cases', () => {
     const catalogAccess: jest.Mocked<MediaCatalogAccessPort> = {
       findProductWithStore: jest.fn(async (productId) =>
         productId === 'prod-owned'
-          ? { productId, storeId: 'store-owned', ownerUserId: owner.sub }
+          ? { productId, storeId: 'store-owned', ownerUserId: owner.sub, imageCount: 0 }
           : null,
       ),
       findStoreOwner: jest.fn(async (storeId) =>
@@ -105,6 +105,7 @@ describe('Media upload use cases', () => {
           : null,
       ),
       syncProductImage: jest.fn(async (_input) => undefined),
+      assertCanRemoveProductImage: jest.fn(async (_input) => undefined),
       removeProductImage: jest.fn(async (_input) => undefined),
       countActiveReadyGiftsReferencingMedia: jest.fn(async (_params) => 0),
     };

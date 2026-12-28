@@ -90,6 +90,7 @@ export class AdminCatalogController {
   public createCategory(@Body() dto: CreateCategoryDto) {
     return this.createCategoryUseCase.execute({
       name: dto.name,
+      parentId: dto.parentId,
       description: dto.description,
     });
   }
@@ -118,6 +119,7 @@ export class AdminCatalogController {
     return this.updateCategoryUseCase.execute({
       id,
       name: dto.name,
+      parentId: dto.parentId,
       description: dto.description,
       isActive: dto.isActive,
     });

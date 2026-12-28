@@ -4,6 +4,7 @@ export interface MediaProductStoreInfo {
   productId: string;
   storeId: string;
   ownerUserId: string | null;
+  imageCount: number;
 }
 
 export interface MediaStoreOwnerInfo {
@@ -31,6 +32,7 @@ export interface MediaCatalogAccessPort {
   findProductWithStore(productId: string): Promise<MediaProductStoreInfo | null>;
   findStoreOwner(storeId: string): Promise<MediaStoreOwnerInfo | null>;
   syncProductImage(input: SyncProductImageInput): Promise<void>;
+  assertCanRemoveProductImage(input: RemoveProductImageInput): Promise<void>;
   removeProductImage(input: RemoveProductImageInput): Promise<void>;
   countActiveReadyGiftsReferencingMedia(params: {
     storageKey: string;

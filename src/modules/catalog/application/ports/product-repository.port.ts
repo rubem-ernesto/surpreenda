@@ -12,6 +12,7 @@ export interface ProductFilters {
   storeId?: string;
   activeStoresOnly?: boolean;
   categoryId?: string;
+  exactCategory?: boolean;
   status?: ProductStatus;
   excludeArchived?: boolean;
   isIndividuallySellable?: boolean;

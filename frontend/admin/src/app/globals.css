@@ -8,18 +8,18 @@
   --color-forest-600: #0b9d58;
   --color-forest-500: #12b76a;
   --color-forest-400: #34d389;
-  --color-forest-300: #7be7b1;
-  --color-forest-200: #baf2d4;
-  --color-forest-100: #dffaea;
-  --color-forest-50: #f0fdf6;
+  --color-forest-300: var(--ui-forest-300);
+  --color-forest-200: var(--ui-forest-200);
+  --color-forest-100: var(--ui-forest-100);
+  --color-forest-50: var(--ui-forest-50);
 
-  --color-canvas: #f3f6f4;
-  --color-surface: #ffffff;
-  --color-surface-muted: #e9efec;
-  --color-ink: #0d1512;
-  --color-ink-secondary: #4e5b55;
-  --color-ink-muted: #76847d;
-  --color-border-subtle: #dde5e0;
+  --color-canvas: var(--ui-canvas);
+  --color-surface: var(--ui-surface);
+  --color-surface-muted: var(--ui-surface-muted);
+  --color-ink: var(--ui-ink);
+  --color-ink-secondary: var(--ui-ink-secondary);
+  --color-ink-muted: var(--ui-ink-muted);
+  --color-border-subtle: var(--ui-border-subtle);
 
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
@@ -30,14 +30,25 @@
 }
 
 :root {
+  --ui-forest-300: #7be7b1;
+  --ui-forest-200: #baf2d4;
+  --ui-forest-100: #dffaea;
+  --ui-forest-50: #f0fdf6;
+  --ui-canvas: #f3f6f4;
+  --ui-surface: #ffffff;
+  --ui-surface-muted: #e9efec;
+  --ui-ink: #0d1512;
+  --ui-ink-secondary: #4e5b55;
+  --ui-ink-muted: #76847d;
+  --ui-border-subtle: #dde5e0;
   color-scheme: light;
-  background-color: #f3f6f4;
-  color: #0d1512;
+  background-color: var(--ui-canvas);
+  color: var(--ui-ink);
 }
 
 body {
-  background-color: #f3f6f4;
-  color: #0d1512;
+  background-color: var(--ui-canvas);
+  color: var(--ui-ink);
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -48,4 +59,55 @@ body {
     radial-gradient(circle at 86% 18%, rgba(52, 211, 137, 0.42) 0%, rgba(52, 211, 137, 0) 50%),
     radial-gradient(circle at 14% 94%, rgba(18, 183, 106, 0.35) 0%, rgba(18, 183, 106, 0) 48%),
     linear-gradient(135deg, #053823 0%, #097244 48%, #0ea45f 100%);
+}
+
+/* Shared radius for controls, cards and elements using rounded utilities. */
+:root {
+  --ui-radius: 6px;
+}
+
+button,
+input,
+select,
+textarea,
+[class*="rounded"],
+[data-slot="card"],
+[style*="border-radius"] {
+  border-radius: var(--ui-radius) !important;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-canvas: #0b0d0c;
+  --ui-surface: #151817;
+  --ui-surface-muted: #202522;
+  --ui-ink: #f0f4f1;
+  --ui-ink-secondary: #b6c1ba;
+  --ui-ink-muted: #8e9b92;
+  --ui-border-subtle: #303733;
+
+  --ui-forest-50: #12271c;
+  --ui-forest-100: #193624;
+  --ui-forest-200: #285539;
+  --ui-forest-300: #64b681;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.22);
+  --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --shadow-dock: 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+/* Green text remains readable on dark surfaces. */
+[data-theme="dark"] :is(.text-forest-700, .text-forest-800, .text-forest-900, .text-forest-950) {
+  color: #88dba8;
+}
+
+[data-theme="dark"] .bg-ink {
+  background-color: #252c28;
+}
+
+[data-theme="dark"] :is(.bg-stone-100, .bg-white\/95.text-rose-700) {
+  background-color: #252a27;
+}
+
+[data-theme="dark"] .text-stone-600 {
+  color: #b4beb7;
 }

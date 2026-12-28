@@ -1,5 +1,6 @@
 'use client';
 
+import { ThemeToggle } from '@/components/theme-toggle';
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -77,6 +78,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="space-y-2 border-t border-border-subtle/80 pt-4">
+          <ThemeToggle />
           <a
             href={STOREFRONT_URL}
             target="_blank"
@@ -118,6 +120,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <span className="text-sm font-extrabold text-ink">Admin</span>
           </Link>
           <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+            <ThemeToggle />
             {NAV_ITEMS.slice(0, 5).map((item) => (
               <Link
                 key={item.href}

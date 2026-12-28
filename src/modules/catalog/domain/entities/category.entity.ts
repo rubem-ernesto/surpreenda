@@ -3,6 +3,7 @@ import { Slug } from '../../../../shared/domain/value-objects/slug.vo';
 
 export interface CategoryProps {
   id: string;
+  parentId?: string | null;
   name: string;
   slug: Slug;
   description: string | null;
@@ -17,6 +18,7 @@ export class Category {
   public static createNew(params: {
     id: string;
     name: string;
+    parentId?: string | null;
     description?: string | null;
     now: Date;
   }): Category {
@@ -30,6 +32,7 @@ export class Category {
 
     return new Category({
       id: params.id,
+      parentId: params.parentId ?? null,
       name,
       slug: Slug.fromText(name),
       description: params.description?.trim() || null,
@@ -44,11 +47,13 @@ export class Category {
   }
 
   public update(params: {
+    parentId?: string | null;
     name?: string;
     description?: string | null;
     isActive?: boolean;
     now: Date;
   }): void {
+    if (params.parentId !== undefined) this.props.parentId = params.parentId;
     if (params.name !== undefined) {
       const name = params.name.trim();
       if (name.length < 2 || name.length > 100) {
@@ -74,6 +79,10 @@ export class Category {
 
   public get id(): string {
     return this.props.id;
+  }
+
+  public get parentId(): string | null {
+    return this.props.parentId ?? null;
   }
 
   public get name(): string {

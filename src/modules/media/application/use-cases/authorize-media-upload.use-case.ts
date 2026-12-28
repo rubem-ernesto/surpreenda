@@ -10,6 +10,7 @@ import {
   IdGeneratorPort,
 } from '../../../../shared/application/ports/id-generator.port';
 import {
+  ConflictDomainException,
   ForbiddenDomainException,
   ValidationDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
@@ -94,6 +95,9 @@ export class AuthorizeMediaUploadUseCase {
         productId,
         this.catalogAccess,
       );
+      if (product.imageCount >= 4) {
+        throw new ConflictDomainException('A product can have at most 4 images.', 'PRODUCT_IMAGE_LIMIT');
+      }
       storeId = product.storeId;
     }
 

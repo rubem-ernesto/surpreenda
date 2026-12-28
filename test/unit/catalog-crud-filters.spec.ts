@@ -36,6 +36,7 @@ describe('Catalog CRUD & Filters', () => {
     });
 
     const product = Product.createNew({
+      images: [{ id: 'image-1', url: 'https://example.com/product.jpg' }],
       storeId: '00000000-0000-4000-8000-000000000001',
       id: '22222222-2222-4222-8222-222222222222',
       categoryId: category.id,

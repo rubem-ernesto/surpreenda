@@ -51,6 +51,7 @@ export class StoreCatalogController {
       storeId: query.storeId,
       activeStoresOnly: true,
       categoryId: query.categoryId,
+      exactCategory: query.exactCategory,
       status: ProductStatus.AVAILABLE,
       isIndividuallySellable: true,
       minPrice: query.minPrice,

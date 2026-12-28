@@ -160,14 +160,14 @@ export default function AccountPage() {
           <div className="flex flex-wrap justify-center gap-2.5">
             <Link
               href="/entrar?next=%2Fconta"
-              className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white"
+              className="inline-flex items-center gap-2 rounded-md bg-ink px-6 py-2.5 text-sm font-bold text-white"
             >
               Entrar
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/registar"
-              className="rounded-full border border-border-subtle bg-surface px-6 py-2.5 text-sm font-semibold text-ink hover:border-forest-200"
+              className="rounded-md border border-border-subtle bg-surface px-6 py-2.5 text-sm font-semibold text-ink hover:border-forest-200"
             >
               Criar conta
             </Link>
@@ -197,7 +197,7 @@ export default function AccountPage() {
             href={STORES_APP_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-forest-200 bg-forest-50 px-4 text-xs font-bold text-forest-900 hover:bg-forest-100"
+            className="inline-flex h-10 items-center gap-2 rounded-md border border-forest-200 bg-forest-50 px-4 text-xs font-bold text-forest-900 hover:bg-forest-100"
           >
             <Store className="h-3.5 w-3.5" />
             Portal de Lojas

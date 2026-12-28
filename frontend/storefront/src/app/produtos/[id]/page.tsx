@@ -1,5 +1,7 @@
 'use client';
 
+import { useShopSheet } from '@/components/shop-sheet-context';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -9,21 +11,24 @@ import {
   Loader2,
   Minus,
   Plus,
-  ShieldCheck,
   ShoppingBag,
-  Store,
   Truck,
 } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
 import { MediaFrame } from '@/components/media-frame';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ProductCard } from '@/components/product-card';
 import { useAuth, useCart, useToast } from '@/components/providers';
 import { apiRequest } from '@/lib/api';
+import { loadCategories, rootCategoryId } from '@/lib/categories';
 import { formatMoney, getErrorMessage, getShippingRangeText } from '@/lib/format';
-import type { Cart, Product, PublicStore, ShippingEstimate } from '@/lib/types';
+import type { Cart, PaginatedResult, Product, PublicStore, ShippingEstimate } from '@/lib/types';
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { openCart } = useShopSheet();
   const { user } = useAuth();
   const { setCart } = useCart();
   const { notify } = useToast();
@@ -35,6 +40,8 @@ export default function ProductDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [related, setRelated] = useState<Product[]>([]);
+  const [subcategories, setSubcategories] = useState<Array<{ name: string; products: Product[] }>>([]);
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
@@ -57,6 +64,42 @@ export default function ProductDetailPage() {
         if (cancelled) return;
         if (storeRes.status === 'fulfilled') setStore(storeRes.value);
         if (shipRes.status === 'fulfilled') setShipping(shipRes.value);
+        setRelated([]);
+        setSubcategories([]);
+        const getCategoryProducts = async (categoryId: string) => {
+          const result = await apiRequest<PaginatedResult<Product>>('/products', {
+            query: { categoryId, exactCategory: true, limit: 8, page: 1 },
+          });
+          return (result.items ?? []).filter((item) => item.id !== prod.id);
+        };
+        void getCategoryProducts(prod.categoryId).then((items) => {
+          if (!cancelled) setRelated(items);
+        }).catch(() => {});
+        void loadCategories().then(async (categories) => {
+          const root = rootCategoryId(prod.categoryId, categories);
+          const anchor = categories.some((category) => category.parentId === prod.categoryId)
+            ? prod.categoryId : root;
+          if (!anchor) return;
+          const first = categories.filter((category) => category.parentId === anchor);
+          const firstIds = new Set(first.map((category) => category.id));
+          const second = categories.filter((category) => category.parentId && firstIds.has(category.parentId));
+          const levels = [first, second];
+          const sections: Array<{ name: string; products: Product[] }> = [];
+          for (const level of levels) {
+            const products: Product[] = [];
+            // Limit simultaneous requests while checking each category at this level.
+            const candidates = level.filter((category) => category.id !== prod.categoryId);
+            for (let index = 0; index < candidates.length && products.length < 8; index += 5) {
+              const batch = await Promise.all(candidates.slice(index, index + 5).map(async (category) => {
+                const items = await getCategoryProducts(category.id).catch(() => [] as Product[]);
+                return items.map((item) => ({ ...item, categoryId: category.id }));
+              }));
+              products.push(...batch.flat());
+            }
+            if (products.length) sections.push({ name: level === first ? 'Produtos de subcategorias' : 'Produtos de subcategorias de segundo nível', products: products.slice(0, 8) });
+          }
+          if (!cancelled) setSubcategories(sections);
+        }).catch(() => {});
       } catch (err) {
         if (!cancelled) setError(getErrorMessage(err, 'Produto não encontrado.'));
       } finally {
@@ -94,7 +137,7 @@ export default function ProductDetailPage() {
       setAdded(true);
       notify(`${quantity}× "${product.name}" adicionado ao carrinho.`);
       if (goToCart) {
-        router.push('/carrinho');
+        openCart();
       } else {
         window.setTimeout(() => setAdded(false), 1800);
       }
@@ -131,7 +174,7 @@ export default function ProductDetailPage() {
         action={
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-full bg-forest-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-forest-700"
+            className="inline-flex items-center gap-2 rounded-md bg-forest-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-forest-700"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar ao catálogo
@@ -143,166 +186,114 @@ export default function ProductDetailPage() {
 
   const lineTotal = product.priceAmount * quantity;
 
+  const galleryImages = activeImage
+    ? [activeImage, ...sortedImages.filter((image) => image.id !== activeImage.id)].slice(0, 5)
+    : [];
+
   return (
     <div className="space-y-6">
-      <button
-        type="button"
-        onClick={() => router.back()}
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-colors hover:border-forest-300"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Voltar
-      </button>
+      <Button variant="ghost" size="sm" onClick={() => router.back()}>
+        <ArrowLeft className="size-4" /> Voltar
+      </Button>
 
-      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-10">
-        {/* Framed photo gallery (preserving full photo backgrounds) */}
-        <div className="space-y-3 lg:col-span-7">
-          <div className="rounded-[22px] border border-border-subtle bg-surface p-3 shadow-[var(--shadow-card)]">
-            <MediaFrame
-              src={activeImage?.url ?? null}
-              alt={activeImage?.altText || product.name}
-              aspectClassName="aspect-[4/4] sm:aspect-[5/4]"
-              className="rounded-[16px]"
-            />
-          </div>
-
-          {sortedImages.length > 1 && (
-            <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
-              {sortedImages.map((img, idx) => (
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] lg:gap-8">
+        <div className="min-w-0 space-y-3">
+          {galleryImages.length > 1 ? (
+            <div className="grid aspect-[5/4] grid-cols-4 grid-rows-2 gap-1 overflow-hidden rounded-lg bg-surface-muted">
+              {galleryImages.map((image, index) => (
                 <button
-                  key={img.id}
+                  key={image.id}
                   type="button"
-                  onClick={() => setActiveImageIndex(idx)}
-                  className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-[14px] border-2 bg-surface-muted transition-all ${
-                    idx === activeImageIndex
-                      ? 'border-forest-600 ring-2 ring-forest-200'
-                      : 'border-transparent opacity-75 hover:opacity-100'
-                  }`}
+                  aria-label={`Ver fotografia ${sortedImages.findIndex((item) => item.id === image.id) + 1}`}
+                  onClick={() => setActiveImageIndex(sortedImages.findIndex((item) => item.id === image.id))}
+                  className={`min-h-0 overflow-hidden bg-surface ${index === 0 ? 'col-span-2 row-span-2' : galleryImages.length === 2 ? 'col-span-2 row-span-2' : galleryImages.length === 3 ? 'row-span-2' : galleryImages.length === 4 && index === 3 ? 'col-span-2' : ''}`}
                 >
-                  <img
-                    src={img.url}
-                    alt={img.altText || `${product.name} ${idx + 1}`}
-                    className="h-full w-full object-cover"
-                  />
+                  <img src={image.url} alt={image.altText || product.name} className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <MediaFrame src={activeImage?.url ?? null} alt={activeImage?.altText || product.name}
+              aspectClassName="aspect-[5/4]" className="rounded-lg" />
+          )}
+          {sortedImages.length > 5 && (
+            <div className="flex gap-2 overflow-x-auto">
+              {sortedImages.map((image, index) => (
+                <button key={image.id} type="button" onClick={() => setActiveImageIndex(index)}
+                  aria-label={`Ver fotografia ${index + 1}`}
+                  className={`size-16 shrink-0 overflow-hidden border-2 ${index === activeImageIndex ? 'border-forest-600' : 'border-border-subtle'}`}>
+                  <img src={image.url} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
           )}
+          <nav aria-label="Localização do produto" className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+            <Link href="/" className="underline">Início</Link>
+            <span>/</span>
+            <Link href="/#catalogo" className="underline">Produtos</Link>
+            <span>/</span>
+            <span>{product.name}</span>
+          </nav>
         </div>
 
-        {/* Purchase panel */}
-        <div className="space-y-5 rounded-[22px] border border-border-subtle bg-surface p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-28 lg:col-span-5 lg:p-7">
+        <Card className="gap-0 rounded-lg p-4 shadow-none sm:p-5">
+          <h1 className="text-xl font-bold leading-tight text-ink sm:text-2xl">{product.name}</h1>
           {store && (
-            <Link
-              href={`/lojas/${store.id}`}
-              className="inline-flex items-center gap-2 rounded-full bg-forest-50 px-3 py-1.5 text-xs font-bold text-forest-800 transition-colors hover:bg-forest-100"
-            >
-              <Store className="h-3.5 w-3.5" />
+            <Link href={`/lojas/${store.id}`} className="mt-2 text-sm font-semibold text-forest-700 underline">
               {store.name}
             </Link>
           )}
-
-          <div className="space-y-2">
-            <h1 className="text-2xl leading-tight font-extrabold tracking-[-0.03em] text-ink sm:text-[28px]">
-              {product.name}
-            </h1>
-            <p className="text-sm leading-relaxed whitespace-pre-line text-ink-secondary">
-              {product.description}
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            {shipping && (
-              <div className="flex items-start gap-3 rounded-[14px] border border-forest-100 bg-forest-50/70 p-3.5">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white text-forest-700 shadow-xs">
-                  <Truck className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-forest-950">Prazo estimado de entrega</p>
-                  <p className="text-xs text-forest-800">
-                    {getShippingRangeText(
-                      shipping.handlingDays,
-                      shipping.shippingMinDays,
-                      shipping.shippingMaxDays,
-                    )}{' '}
-                    ({shipping.handlingDays}d de preparação)
-                  </p>
-                </div>
+          <p className="mt-4 text-2xl font-extrabold text-ink">
+            {formatMoney(product.priceAmount, product.priceCurrency)}
+          </p>
+          <div className="my-4 h-px bg-border-subtle" />
+          <p className="whitespace-pre-line text-sm leading-relaxed text-ink-secondary">{product.description}</p>
+          <div className="my-4 h-px bg-border-subtle" />
+          {shipping && (
+            <div className="mb-4 flex items-start gap-2 text-sm text-ink-secondary">
+              <Truck className="mt-0.5 size-4 shrink-0 text-forest-700" />
+              <div>
+                <p className="font-semibold text-ink">Entrega estimada</p>
+                <p>{getShippingRangeText(shipping.handlingDays, shipping.shippingMinDays, shipping.shippingMaxDays)}</p>
               </div>
-            )}
-
-            <div className="flex items-center gap-2.5 rounded-[14px] border border-border-subtle/80 bg-canvas/70 px-3.5 py-2.5 text-xs font-medium text-ink-secondary">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-forest-600" />
-              Vendido por loja verificada com acompanhamento no seu pedido.
             </div>
+          )}
+          <div className="mb-4 flex items-center gap-3">
+            <span className="text-sm font-medium text-ink-secondary">Quantidade</span>
+            <Button variant="outline" size="sm" aria-label="Diminuir quantidade" disabled={quantity <= 1}
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}><Minus className="size-4" /></Button>
+            <span className="text-sm font-bold">{quantity}</span>
+            <Button variant="outline" size="sm" aria-label="Aumentar quantidade"
+              onClick={() => setQuantity((q) => q + 1)}><Plus className="size-4" /></Button>
           </div>
-
-          <div className="h-px bg-border-subtle/80" />
-
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-ink-secondary">Preço unitário</p>
-              <p className="text-2xl font-extrabold tracking-[-0.03em] text-ink">
-                {formatMoney(product.priceAmount, product.priceCurrency)}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-full border border-border-subtle bg-canvas p-1">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                aria-label="Diminuir quantidade"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink shadow-xs hover:bg-forest-50"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="min-w-7 text-center text-sm font-bold text-ink">{quantity}</span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                aria-label="Aumentar quantidade"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink shadow-xs hover:bg-forest-50"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
+          <div className="space-y-2">
+            <Button className="w-full" disabled={adding} onClick={() => void handleAddToCart(true)}>
+              {adding ? <Loader2 className="size-4 animate-spin" /> : 'Comprar agora'}
+            </Button>
+            <Button variant="outline" className="w-full" disabled={adding} onClick={() => void handleAddToCart()}>
+              {added ? <Check className="size-4" /> : <ShoppingBag className="size-4" />}
+              {added ? 'Adicionado ao carrinho' : `Adicionar ao carrinho · ${formatMoney(lineTotal, product.priceCurrency)}`}
+            </Button>
           </div>
-
-          <div className="space-y-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => void handleAddToCart(false)}
-              disabled={adding}
-              className={`flex h-12 w-full items-center justify-center gap-2 rounded-[13px] text-sm font-bold text-white shadow-sm transition-all active:scale-[0.99] disabled:opacity-70 ${
-                added ? 'bg-forest-700' : 'bg-forest-600 hover:bg-forest-700'
-              }`}
-            >
-              {adding ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : added ? (
-                <>
-                  <Check className="h-4 w-4" strokeWidth={2.5} />
-                  Adicionado ao carrinho
-                </>
-              ) : (
-                <>
-                  <ShoppingBag className="h-4 w-4" />
-                  Adicionar · {formatMoney(lineTotal, product.priceCurrency)}
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleAddToCart(true)}
-              disabled={adding}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-[13px] bg-ink text-sm font-bold text-white transition-colors hover:bg-forest-950 disabled:opacity-70"
-            >
-              Comprar agora
-            </button>
-          </div>
-        </div>
+        </Card>
       </div>
+
+      {related.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-lg font-bold text-ink">Produtos da mesma categoria</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {related.map((item) => <ProductCard key={item.id} product={item} />)}
+          </div>
+        </section>
+      )}
+      {subcategories.map((section) => (
+        <section key={section.name} className="space-y-4">
+          <h2 className="text-lg font-bold text-ink">{section.name}</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {section.products.map((item) => <ProductCard key={item.id} product={item} />)}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

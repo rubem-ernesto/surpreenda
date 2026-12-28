@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FolderTree, Loader2, Pencil, Plus, Search, X } from 'lucide-react';
 import { useToast } from '@/components/providers';
+import { CategorySelect } from '@/components/category-select';
 import { apiRequest } from '@/lib/api';
 import { formatDate, getErrorMessage } from '@/lib/format';
 import type { Category, PaginatedResult } from '@/lib/types';
@@ -14,6 +15,9 @@ export default function AdminCategoriesPage() {
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
 
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [newParentId, setNewParentId] = useState('');
+  const [editParentId, setEditParentId] = useState('');
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [creating, setCreating] = useState(false);
@@ -23,6 +27,48 @@ export default function AdminCategoriesPage() {
   const [editDesc, setEditDesc] = useState('');
   const [editActive, setEditActive] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const loadParentOptions = useCallback(async () => {
+    const items: Category[] = [];
+    let page = 1;
+    let pages = 1;
+    do {
+      const result = await apiRequest<PaginatedResult<Category>>('/admin/categories', {
+        auth: true, query: { page, limit: 100 },
+      });
+      items.push(...(result.items ?? []));
+      pages = result.totalPages ?? 1;
+      page++;
+    } while (page <= pages);
+    setAllCategories(items);
+  }, []);
+
+  useEffect(() => {
+    void loadParentOptions().catch((err) => notify(getErrorMessage(err, 'Erro ao carregar categorias pai.'), 'error'));
+  }, [loadParentOptions, notify]);
+
+  const categoryLabel = (category: Category) => {
+    const names: string[] = [];
+    const seen = new Set<string>();
+    let current: Category | undefined = category;
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      names.unshift(current.name);
+      current = allCategories.find((item) => item.id === current?.parentId);
+    }
+    return names.join(' / ');
+  };
+
+  const canBeParent = (category: Category, editingId?: string) => {
+    const seen = new Set<string>();
+    let current: Category | undefined = category;
+    while (current) {
+      if (current.id === editingId || seen.has(current.id)) return false;
+      seen.add(current.id);
+      current = allCategories.find((item) => item.id === current?.parentId);
+    }
+    return true;
+  };
 
   const loadCategories = useCallback(async () => {
     setLoading(true);
@@ -56,10 +102,12 @@ export default function AdminCategoriesPage() {
       await apiRequest('/admin/categories', {
         method: 'POST',
         auth: true,
-        body: { name: newName.trim(), description: newDesc.trim() || undefined },
+        body: { name: newName.trim(), description: newDesc.trim() || undefined, parentId: newParentId || null },
       });
       setNewName('');
       setNewDesc('');
+      setNewParentId('');
+      await loadParentOptions();
       notify('Categoria criada com sucesso!');
       await loadCategories();
     } catch (err) {
@@ -74,6 +122,7 @@ export default function AdminCategoriesPage() {
     setEditName(cat.name);
     setEditDesc(cat.description || '');
     setEditActive(cat.isActive);
+    setEditParentId(cat.parentId || '');
   };
 
   const handleUpdate = async (e: React.FormEvent) => {
@@ -88,9 +137,11 @@ export default function AdminCategoriesPage() {
           name: editName.trim(),
           description: editDesc.trim() || undefined,
           isActive: editActive,
+          parentId: editParentId || null,
         },
       });
       setEditing(null);
+      await loadParentOptions();
       notify('Categoria atualizada!');
       await loadCategories();
     } catch (err) {
@@ -174,6 +225,9 @@ export default function AdminCategoriesPage() {
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-sm font-bold text-ink">{cat.name}</h2>
+                      <span className="text-xs text-ink-secondary">
+                        {cat.parentId ? categoryLabel(cat) : 'Categoria principal'}
+                      </span>
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${
                           cat.isActive
@@ -235,6 +289,9 @@ export default function AdminCategoriesPage() {
             />
           </label>
 
+          <CategorySelect categories={allCategories} value={newParentId} onChange={setNewParentId}
+            allowEmpty label="Categoria pai" emptyLabel="Sem categoria pai" />
+
           <label className="block space-y-1.5">
             <span className="text-xs font-semibold text-ink-secondary">Descrição (opcional)</span>
             <textarea
@@ -285,6 +342,10 @@ export default function AdminCategoriesPage() {
                   className="h-10 w-full rounded-[11px] border border-border-subtle bg-canvas px-3 text-sm outline-none focus:border-forest-500"
                 />
               </label>
+
+              <CategorySelect categories={allCategories.filter((category) => canBeParent(category, editing.id))}
+                value={editParentId} onChange={setEditParentId} allowEmpty
+                label="Categoria pai" emptyLabel="Sem categoria pai" />
 
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-ink-secondary">Descrição</span>

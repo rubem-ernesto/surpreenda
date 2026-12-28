@@ -22,6 +22,7 @@ export class PrismaCategoryRepositoryAdapter implements CategoryRepositoryPort {
       where: { id: category.id },
       create: {
         id: category.id,
+        parentId: category.parentId,
         name: category.name,
         slug: category.slug.value,
         description: category.description,
@@ -30,6 +31,7 @@ export class PrismaCategoryRepositoryAdapter implements CategoryRepositoryPort {
         updatedAt: category.updatedAt,
       },
       update: {
+        parentId: category.parentId,
         name: category.name,
         slug: category.slug.value,
         description: category.description,
@@ -93,6 +95,7 @@ export class PrismaCategoryRepositoryAdapter implements CategoryRepositoryPort {
   private toDomain(record: PrismaCategory): Category {
     return Category.rehydrate({
       id: record.id,
+      parentId: record.parentId,
       name: record.name,
       slug: Slug.fromText(record.slug),
       description: record.description,
