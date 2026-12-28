@@ -2,7 +2,6 @@ import 'dotenv/config';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { apiReference } from '@scalar/nestjs-api-reference';
 import { Request, Response } from 'express';
 import { AppModule } from './app.module';
 import {
@@ -67,6 +66,7 @@ async function bootstrap(): Promise<void> {
       res.json(document);
     });
 
+    const { apiReference } = await import('@scalar/nestjs-api-reference');
     app.use(
       '/api/docs',
       apiReference({
