@@ -14,6 +14,7 @@ export default function AdminLoginPage() {
 
   const [needsSetup, setNeedsSetup] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [setupCheckFailed, setSetupCheckFailed] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -24,14 +25,12 @@ export default function AdminLoginPage() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await apiRequest<{ setupRequired?: boolean; hasAdmin?: boolean }>(
+        const res = await apiRequest<{ requiresInitialSetup: boolean }>(
           '/admins/setup-status',
         );
-        if (res.setupRequired === true || res.hasAdmin === false) {
-          setNeedsSetup(true);
-        }
+        setNeedsSetup(res.requiresInitialSetup === true);
       } catch {
-        // default to normal login
+        setSetupCheckFailed(true);
       } finally {
         setChecking(false);
       }
@@ -104,6 +103,12 @@ export default function AdminLoginPage() {
             <div className="h-44 animate-pulse rounded-[16px] bg-surface-muted" />
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {setupCheckFailed && (
+                <p className="rounded-[12px] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-800">
+                  Não foi possível verificar a configuração inicial junto da API. Confirme se o
+                  servidor está disponível e se o CORS permite este domínio.
+                </p>
+              )}
               {needsSetup && (
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-ink-secondary">Nome completo</span>
